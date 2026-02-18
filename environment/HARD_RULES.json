@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "mode": "STRICT",
+  "immutable": true,
+  "require_full_pipeline": true,
+  "require_provenance_chain": true,
+  "require_tg_readback_layout": true,
+  "require_audit_logs": true,
+  "require_render_manifest": true,
+  "enforcement_mode": "STRICT",
+  "forbidden_env_prefixes": ["MOCK", "DRY", "PREVIEW", "FAKE", "STUB"],
+  "forbidden_env_exact": [
+    "RADAR_MOCK",
+    "RADAR_DRY_RUN",
+    "RADAR_PREVIEW",
+    "RADAR_SKIP_CORE",
+    "TG_MOCK",
+    "TG_DRYRUN",
+    "RADAR_DRYRUN"
+  ],
+  "require_real_tg_for_pass": true,
+  "require_schedule_in_same_run": true,
+  "require_render_called": true,
+  "require_send_called": true,
+  "require_readback_called": true,
+  "layout_input_source_required": "TG_READBACK",
+  "exit_codes": {
+    "BLOCKED": 42,
+    "FAIL": 1,
+    "PASS": 0
+  },
+  "evidence_root_dir": "out/evidence",
+  "evidence_kind": "prod_layout",
+  "freshness_window_seconds": 300,
+  "forbid_placeholder_sources": ["Example", "example.com"],
+  "anti_cheat": {
+    "max_single_item_placeholder": true,
+    "forbidden_domains": ["example.com"],
+    "forbidden_title_keywords": ["Example"],
+    "require_item_count_consistency": true,
+    "require_pipeline_run_id_match": true,
+    "require_evidence_freshness": true
+  },
+  "render_manifest_required_fields": [
+    "pipeline_run_id",
+    "render_input_sha256",
+    "render_output_sha256",
+    "render_git_hash",
+    "render_timestamp"
+  ],
+  "required_provenance_fields": [
+    "pipeline_output_sha256",
+    "render_input_sha256",
+    "rendered_text_sha256"
+  ],
+  "required_audit_files": ["acceptance.log", "commands.log", "decisions.jsonl", "summary.json"],
+  "ledger_paths": {
+    "iteration_ledger": "environment/ITERATION_LEDGER.json",
+    "failure_memory": "environment/FAILURE_MEMORY.json"
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "timestamp": "2026-02-18T13:25:03Z",
+    "run_id": "mls2dwwy-iq9c4i",
+    "layout_result": "OK",
+    "summary": "PASS: all gates OK (real TG send + readback + layout)"
+  },
+  {
+    "timestamp": "2026-02-18T13:54:21Z",
+    "run_id": "(… 已截断 / truncated for TG)",
+    "gates_run": "P0",
+    "gates_failed": "GATE-P1",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3fn7c-u6m0c2",
+    "summary": "FAIL: GATE-P1 — radar evidence not found at out/evidence/radar/(… 已截断 / truncated for TG).json"
+  },
+  {
+    "timestamp": "2026-02-18T13:59:35Z",
+    "run_id": "radar_1771423128469",
+    "gates_run": "P0,P1,P2",
+    "gates_failed": "GATE-P3",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3mbdn-0aisv3",
+    "summary": "FAIL: GATE-P3 — count mismatch — evidence: original=10 dedup=10 readback: total=58 dedup=37"
+  },
+  {
+    "timestamp": "2026-02-18T14:01:11Z",
+    "run_id": "radar_1771423223468",
+    "gates_run": "P0,P1,P2,P3,P4",
+    "gates_failed": "GATE-P4",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3odh9-smsvag",
+    "summary": "FAIL: GATE-P4 — LAYOUT_INPUT_SOURCE=TG_READBACK layout_contract=FAIL rule_id=HEADER_MIN_LINES"
+  },
+  {
+    "timestamp": "2026-02-18T14:02:23Z",
+    "run_id": "radar_1771423303128",
+    "gates_run": "P0,P1,P2,P3,P4",
+    "gates_failed": "GATE-P4",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3pxcz-a4d1j8",
+    "summary": "FAIL: GATE-P4 — LAYOUT_INPUT_SOURCE=TG_READBACK layout_contract=FAIL rule_id=ITEM_BAD_TITLE"
+  },
+  {
+    "timestamp": "2026-02-18T14:03:40Z",
+    "run_id": "radar_1771423391277",
+    "gates_run": "P0,P1,P2,P3,P4",
+    "gates_failed": "",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3rhfp-xrw4te",
+    "summary": "PASS: all gates OK (real pipeline + TG send + readback + layout)"
+  },
+  {
+    "timestamp": "2026-02-18T14:04:48Z",
+    "run_id": "radar_1771423456349",
+    "gates_run": "P0,P1,P2,P3,P4",
+    "gates_failed": "",
+    "evidence_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3t1ja-ckr1ft",
+    "summary": "PASS: all gates OK (real pipeline + TG send + readback + layout)"
+  }
+]
