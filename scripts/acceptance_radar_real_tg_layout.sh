@@ -15,8 +15,25 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# ── Forbidden env vars (R0) ─────────────────────────────────────────
-FORBIDDEN_VARS=(RADAR_SKIP_CORE MOCK DRY_RUN PREVIEW TG_MOCK RADAR_MOCK RADAR_DRYRUN)
+# ── Validate HARD_RULES.json presence (immutable contract) ───────────
+HARD_RULES="$ROOT/environment/HARD_RULES.json"
+if [ ! -f "$HARD_RULES" ]; then
+  echo "FATAL: environment/HARD_RULES.json missing — cannot enforce contract"
+  exit 1
+fi
+if ! jq empty "$HARD_RULES" 2>/dev/null; then
+  echo "FATAL: environment/HARD_RULES.json is invalid JSON"
+  exit 1
+fi
+HR_IMMUTABLE=$(jq -r '.immutable // false' "$HARD_RULES")
+HR_VERSION=$(jq -r '.version // "?"' "$HARD_RULES")
+if [ "$HR_IMMUTABLE" != "true" ]; then
+  echo "FATAL: HARD_RULES.json immutable=false — contract not enforced"
+  exit 1
+fi
+
+# ── Forbidden env vars (R0) — from config + hardcoded superset ──────
+FORBIDDEN_VARS=(RADAR_SKIP_CORE MOCK DRY_RUN PREVIEW TG_MOCK RADAR_MOCK RADAR_DRYRUN RADAR_DRY_RUN RADAR_PREVIEW TG_DRYRUN)
 
 # ── Generate run_id FIRST (R1) ──────────────────────────────────────
 RUN_ID="$(date +%s)-$$-$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
@@ -310,6 +327,7 @@ if [ -z "$P_PIPELINE" ] || [ -z "$P_RENDER_IN" ] || [ -z "$P_RENDERED" ]; then
 fi
 
 GATES_RUN+=("P1")
+PIPELINE_VERIFIED=true
 log_decision "$(jq -n \
   --arg gate "P1" --arg status "PASS" \
   --arg pipeline_run_id "$PIPELINE_RUN_ID" \
@@ -317,6 +335,78 @@ log_decision "$(jq -n \
   --arg reason "pipeline_executed_evidence_fresh" \
   --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
   '{gate:$gate,status:$status,pipeline_run_id:$pipeline_run_id,evidence_radar_path:$evidence_radar_path,reason:$reason,timestamp:$timestamp,run_id:$run_id}')"
+
+# ── GATE-P1b: Render manifest verification ──────────────────────────
+
+RENDER_MANIFEST_PATH="out/evidence/radar/${PIPELINE_RUN_ID}/render_manifest.json"
+if [ ! -f "$RENDER_MANIFEST_PATH" ]; then
+  log_decision "$(jq -n \
+    --arg gate "P1b" --arg status "FAIL" --arg reason "render_manifest_missing" \
+    --arg render_manifest_path "$RENDER_MANIFEST_PATH" \
+    --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+    '{gate:$gate,status:$status,reason:$reason,render_manifest_path:$render_manifest_path,timestamp:$timestamp,run_id:$run_id}')"
+  gate_fail "P1b" "render_manifest.json MISSING at $RENDER_MANIFEST_PATH"
+fi
+
+RM_PIPELINE_RID=$(jq -r '.pipeline_run_id // ""' "$RENDER_MANIFEST_PATH")
+RM_INPUT_SHA=$(jq -r '.render_input_sha256 // ""' "$RENDER_MANIFEST_PATH")
+RM_OUTPUT_SHA=$(jq -r '.render_output_sha256 // ""' "$RENDER_MANIFEST_PATH")
+RM_GIT=$(jq -r '.render_version.git_sha // .render_git_hash // ""' "$RENDER_MANIFEST_PATH")
+RM_TS=$(jq -r '.timestamp // .render_timestamp // ""' "$RENDER_MANIFEST_PATH")
+
+if [ -z "$RM_PIPELINE_RID" ] || [ -z "$RM_INPUT_SHA" ] || [ -z "$RM_OUTPUT_SHA" ] || [ -z "$RM_GIT" ] || [ -z "$RM_TS" ]; then
+  log_decision "$(jq -n \
+    --arg gate "P1b" --arg status "FAIL" --arg reason "render_manifest_incomplete" \
+    --arg render_manifest_path "$RENDER_MANIFEST_PATH" \
+    --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+    '{gate:$gate,status:$status,reason:$reason,render_manifest_path:$render_manifest_path,timestamp:$timestamp,run_id:$run_id}')"
+  gate_fail "P1b" "render_manifest.json has missing fields"
+fi
+
+# Verify render_input_sha256 == pipeline_output_sha256
+if [ "$RM_INPUT_SHA" != "$P_PIPELINE" ]; then
+  log_decision "$(jq -n \
+    --arg gate "P1b" --arg status "FAIL" --arg reason "render_input_mismatch" \
+    --arg render_input "$RM_INPUT_SHA" --arg pipeline_output "$P_PIPELINE" \
+    --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+    '{gate:$gate,status:$status,reason:$reason,render_input:$render_input,pipeline_output:$pipeline_output,timestamp:$timestamp,run_id:$run_id}')"
+  gate_fail "P1b" "render_input_sha256 != pipeline_output_sha256"
+fi
+
+# Verify render manifest pipeline_run_id matches
+if [ "$RM_PIPELINE_RID" != "$PIPELINE_RUN_ID" ]; then
+  log_decision "$(jq -n \
+    --arg gate "P1b" --arg status "FAIL" --arg reason "render_manifest_run_id_mismatch" \
+    --arg manifest_run_id "$RM_PIPELINE_RID" --arg pipeline_run_id "$PIPELINE_RUN_ID" \
+    --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+    '{gate:$gate,status:$status,reason:$reason,manifest_run_id:$manifest_run_id,pipeline_run_id:$pipeline_run_id,timestamp:$timestamp,run_id:$run_id}')"
+  gate_fail "P1b" "render_manifest pipeline_run_id mismatch"
+fi
+
+GATES_RUN+=("P1b")
+RENDER_MANIFEST_VERIFIED=true
+log_decision "$(jq -n \
+  --arg gate "P1b" --arg status "PASS" \
+  --arg render_manifest_path "$RENDER_MANIFEST_PATH" \
+  --arg reason "render_manifest_verified" \
+  --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+  '{gate:$gate,status:$status,render_manifest_path:$render_manifest_path,reason:$reason,timestamp:$timestamp,run_id:$run_id}')"
+
+# ── Anti-cheat: placeholder source detection ────────────────────────
+
+EV_ITEMS=$(jq -r '.counts.original_item_count // 0' "$RADAR_EV")
+EV_PREVIEW=$(jq -r '.final_output.text_preview_first_500 // ""' "$RADAR_EV")
+
+if [ "$EV_ITEMS" -le 1 ] 2>/dev/null; then
+  if echo "$EV_PREVIEW" | grep -qi 'example\.com\|source: Example'; then
+    log_decision "$(jq -n \
+      --arg gate "A1" --arg status "FAIL" \
+      --arg reason "single_item_placeholder_source" \
+      --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
+      '{gate:$gate,status:$status,reason:$reason,timestamp:$timestamp,run_id:$run_id}')"
+    gate_fail "A1" "single item with placeholder source (example.com/Example)"
+  fi
+fi
 
 # ── GATE-P2: Telegram send + readback ───────────────────────────────
 
@@ -611,6 +701,19 @@ log_decision "$(jq -n \
   --arg first_rule_id "none" \
   --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
   '{gate:$gate,status:$status,layout_report_path:$layout_report_path,violations_count:$violations_count,first_rule_id:$first_rule_id,timestamp:$timestamp,run_id:$run_id}')"
+
+# ── Set final verification flags ─────────────────────────────────────
+
+PROVENANCE_VERIFIED=true
+LAYOUT_VERIFIED=true
+
+# ── Verify audit completeness before claiming PASS ───────────────────
+
+for af in acceptance.log commands.log decisions.jsonl; do
+  if [ ! -f "$AUDIT_DIR/$af" ]; then
+    gate_fail "AUDIT" "required audit file missing: $af"
+  fi
+done
 
 # ── PASS: write summary + ledger ─────────────────────────────────────
 
