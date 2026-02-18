@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Auditable Radar Pipeline-Bound Acceptance
+# Auditable Radar Pipeline-Bound Acceptance v2 — Immutable E2E Contract
 #
 # Every run produces tamper-evident artifacts under out/audit/<run_id>/.
 # Gates are bound to REAL pipeline output via provenance sha256 chain.
 # Layout validation uses ONLY TG readback text.
+# Render manifest is REQUIRED evidence.
+# Anti-cheat rules prevent placeholder/stale data.
 #
-# Exit codes:
+# Exit codes (from HARD_RULES.json):
 #   0  = PASS  (real pipeline + TG send + readback + all gates OK)
 #   1  = FAIL  (pipeline ran but gates failed)
 #   42 = BLOCKED (missing token/chat_id or forbidden env var)
@@ -104,7 +106,8 @@ write_summary() {
     --argjson layout_verified "${LAYOUT_VERIFIED:-false}" \
     --argjson render_manifest_verified "${RENDER_MANIFEST_VERIFIED:-false}" \
     --arg status "$verdict" \
-    '{run_id:$run_id,started_at:$started_at,finished_at:$finished_at,verdict:$verdict,status:$status,exit_code:$exit_code,pipeline_run_id:$pipeline_run_id,gates_run:$gates_run,gates_failed:$gates_failed,evidence_dir:$evidence_dir,audit_dir:$audit_dir,pipeline_verified:$pipeline_verified,provenance_verified:$provenance_verified,layout_verified:$layout_verified,render_manifest_verified:$render_manifest_verified}' \
+    --arg hard_rules_version "$HR_VERSION" \
+    '{run_id:$run_id,started_at:$started_at,finished_at:$finished_at,verdict:$verdict,status:$status,exit_code:$exit_code,pipeline_run_id:$pipeline_run_id,gates_run:$gates_run,gates_failed:$gates_failed,evidence_dir:$evidence_dir,audit_dir:$audit_dir,pipeline_verified:$pipeline_verified,provenance_verified:$provenance_verified,layout_verified:$layout_verified,render_manifest_verified:$render_manifest_verified,hard_rules_version:$hard_rules_version}' \
     > "$SUMMARY"
 }
 
@@ -304,6 +307,7 @@ fi
 # Freshness: evidence mtime must be from this run window
 EV_MTIME=$(stat -f %m "$RADAR_EV" 2>/dev/null || stat -c %Y "$RADAR_EV" 2>/dev/null || echo "0")
 RUN_START_EPOCH=$(echo "$RUN_ID" | cut -d'-' -f1)
+FRESHNESS_WINDOW=$(jq -r '.freshness_window_seconds // 300' "$HARD_RULES")
 if [ "$EV_MTIME" -lt "$RUN_START_EPOCH" ] 2>/dev/null; then
   log_decision "$(jq -n \
     --arg gate "P1" --arg status "FAIL" --arg reason "stale_evidence" \
@@ -363,7 +367,7 @@ if [ -z "$RM_PIPELINE_RID" ] || [ -z "$RM_INPUT_SHA" ] || [ -z "$RM_OUTPUT_SHA" 
   gate_fail "P1b" "render_manifest.json has missing fields"
 fi
 
-# Verify render_input_sha256 == pipeline_output_sha256
+# render_input_sha256 must equal pipeline_output_sha256
 if [ "$RM_INPUT_SHA" != "$P_PIPELINE" ]; then
   log_decision "$(jq -n \
     --arg gate "P1b" --arg status "FAIL" --arg reason "render_input_mismatch" \
@@ -373,7 +377,7 @@ if [ "$RM_INPUT_SHA" != "$P_PIPELINE" ]; then
   gate_fail "P1b" "render_input_sha256 != pipeline_output_sha256"
 fi
 
-# Verify render manifest pipeline_run_id matches
+# render manifest pipeline_run_id must match
 if [ "$RM_PIPELINE_RID" != "$PIPELINE_RUN_ID" ]; then
   log_decision "$(jq -n \
     --arg gate "P1b" --arg status "FAIL" --arg reason "render_manifest_run_id_mismatch" \
@@ -392,7 +396,7 @@ log_decision "$(jq -n \
   --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
   '{gate:$gate,status:$status,render_manifest_path:$render_manifest_path,reason:$reason,timestamp:$timestamp,run_id:$run_id}')"
 
-# ── Anti-cheat: placeholder source detection ────────────────────────
+# ── Anti-cheat: placeholder source detection (A1) ───────────────────
 
 EV_ITEMS=$(jq -r '.counts.original_item_count // 0' "$RADAR_EV")
 EV_PREVIEW=$(jq -r '.final_output.text_preview_first_500 // ""' "$RADAR_EV")
@@ -500,6 +504,7 @@ if [ -n "$P3_MISMATCH" ]; then
 fi
 
 GATES_RUN+=("P3")
+PROVENANCE_VERIFIED=true
 log_decision "$(jq -n \
   --arg gate "P3" --arg status "PASS" \
   --arg evidence_manifest_path "$MANIFEST_PATH" \
@@ -694,6 +699,7 @@ if [ "$LAYOUT_OK" != "OK" ]; then
 fi
 
 GATES_RUN+=("P4")
+LAYOUT_VERIFIED=true
 log_decision "$(jq -n \
   --arg gate "P4" --arg status "PASS" \
   --arg layout_report_path "$LAYOUT_REPORT" \
@@ -701,11 +707,6 @@ log_decision "$(jq -n \
   --arg first_rule_id "none" \
   --arg timestamp "$(ts)" --arg run_id "$RUN_ID" \
   '{gate:$gate,status:$status,layout_report_path:$layout_report_path,violations_count:$violations_count,first_rule_id:$first_rule_id,timestamp:$timestamp,run_id:$run_id}')"
-
-# ── Set final verification flags ─────────────────────────────────────
-
-PROVENANCE_VERIFIED=true
-LAYOUT_VERIFIED=true
 
 # ── Verify audit completeness before claiming PASS ───────────────────
 

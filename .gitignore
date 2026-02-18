@@ -92,3 +92,6 @@ package-lock.json
 
 # Local iOS signing overrides
 apps/ios/LocalSigning.xcconfig
+
+# Runtime evidence / acceptance output
+out/
