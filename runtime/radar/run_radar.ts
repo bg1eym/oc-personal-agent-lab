@@ -12,8 +12,8 @@ if (process.argv[1]?.includes("run_radar")) {
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { RadarItem } from "./filter_ai_relevance.js";
 import { genRunId, sha256, writeRadarEvidence, writeRenderManifest } from "./evidence_radar.js";
+import type { RadarItem } from "./filter_ai_relevance.js";
 import { filterAiRelevance } from "./filter_ai_relevance.js";
 import { formatRadarItems } from "./format_radar.js";
 import {
@@ -104,6 +104,7 @@ async function runScheduleTest(): Promise<void> {
     demoNonAiItem: process.env.DEMO_NON_AI_ITEM === "1",
     demoBadFormat: process.env.DEMO_BAD_FORMAT === "1",
   };
+  const demoMinimalFilter = process.env.APF_TEST_FORCE_MINIMAL_FILTER === "1";
 
   // Try oc-personal-agent-lab core when available (skip if RADAR_SKIP_CORE=1 for fast testing)
   if (process.env.RADAR_SKIP_CORE === "1") {
@@ -115,32 +116,77 @@ async function runScheduleTest(): Promise<void> {
       plainText = renderPlaceholderRadarText(runId, demoOpts);
       pipelineInput = { demo: true };
     } else {
-      const items: RadarItem[] = demoOpts.demoNonAiItem
+      const items: RadarItem[] = demoMinimalFilter
         ? [
             {
               title: "OpenAI 发布新模型",
               source: "Example",
-              summary: "示例 AI 模型更新摘要。",
-              url: "https://example.com/ai-update",
+              summary: "AI 模型更新。",
+              url: "https://example.com/1",
               category: "Mainstream Media",
             },
             {
               title: "Gaza conflict: hostages released",
               source: "Reuters",
-              summary: "人质释放相关报道。",
-              url: "https://example.com/gaza",
+              summary: "人质释放。",
+              url: "https://example.com/2",
+              category: "Mainstream Media",
+            },
+            {
+              title: "Hostage release",
+              source: "WSJ",
+              summary: "Hostage news.",
+              url: "https://example.com/3",
+              category: "Mainstream Media",
+            },
+            {
+              title: "Palestinian news",
+              source: "BBC",
+              summary: "北加沙报道。",
+              url: "https://example.com/4",
+              category: "Mainstream Media",
+            },
+            {
+              title: "Israel update",
+              source: "CNN",
+              summary: "房地产相关。",
+              url: "https://example.com/5",
+              category: "Mainstream Media",
+            },
+            {
+              title: "Real estate crisis",
+              source: "FT",
+              summary: "房地产困境。",
+              url: "https://example.com/6",
               category: "Mainstream Media",
             },
           ]
-        : [
-            {
-              title: "OpenAI 发布新模型",
-              source: "Example",
-              summary: "示例 AI 模型更新摘要。",
-              url: "https://example.com/ai-update",
-              category: "Mainstream Media",
-            },
-          ];
+        : demoOpts.demoNonAiItem
+          ? [
+              {
+                title: "OpenAI 发布新模型",
+                source: "Example",
+                summary: "示例 AI 模型更新摘要。",
+                url: "https://example.com/ai-update",
+                category: "Mainstream Media",
+              },
+              {
+                title: "Gaza conflict: hostages released",
+                source: "Reuters",
+                summary: "人质释放相关报道。",
+                url: "https://example.com/gaza",
+                category: "Mainstream Media",
+              },
+            ]
+          : [
+              {
+                title: "OpenAI 发布新模型",
+                source: "Example",
+                summary: "示例 AI 模型更新摘要。",
+                url: "https://example.com/ai-update",
+                category: "Mainstream Media",
+              },
+            ];
       const { allowed } = filterAiRelevance(items);
       const toFormat = demoOpts.demoNonAiItem ? items : allowed;
       plainText = formatRadarItems(toFormat, runId, today);
@@ -149,7 +195,9 @@ async function runScheduleTest(): Promise<void> {
     if (!plainText) {
       plainText = renderPlaceholderRadarText(runId, demoOpts);
     }
-    const stats = placeholderStats;
+    const stats = demoMinimalFilter
+      ? { original_item_count: 6, deduped_count: 1, dropped_count: 5, non_ai_filtered_count: 5 }
+      : placeholderStats;
     const pipelineOutputHash = sha256(JSON.stringify(pipelineInput));
     const provenance = {
       pipeline_output_sha256: pipelineOutputHash,
@@ -239,6 +287,89 @@ async function runScheduleTest(): Promise<void> {
   }
 
   const runId = genRunId();
+  const demoMinimalFilterFallback = process.env.APF_TEST_FORCE_MINIMAL_FILTER === "1";
+  if (demoMinimalFilterFallback) {
+    const items: RadarItem[] = [
+      {
+        title: "OpenAI 发布新模型",
+        source: "Example",
+        summary: "AI 模型更新。",
+        url: "https://example.com/1",
+        category: "Mainstream Media",
+      },
+      {
+        title: "Gaza conflict: hostages released",
+        source: "Reuters",
+        summary: "人质释放。",
+        url: "https://example.com/2",
+        category: "Mainstream Media",
+      },
+      {
+        title: "Hostage release",
+        source: "WSJ",
+        summary: "Hostage news.",
+        url: "https://example.com/3",
+        category: "Mainstream Media",
+      },
+      {
+        title: "Palestinian news",
+        source: "BBC",
+        summary: "北加沙报道。",
+        url: "https://example.com/4",
+        category: "Mainstream Media",
+      },
+      {
+        title: "Israel update",
+        source: "CNN",
+        summary: "房地产相关。",
+        url: "https://example.com/5",
+        category: "Mainstream Media",
+      },
+      {
+        title: "Real estate crisis",
+        source: "FT",
+        summary: "房地产困境。",
+        url: "https://example.com/6",
+        category: "Mainstream Media",
+      },
+    ];
+    const { allowed } = filterAiRelevance(items);
+    plainText = formatRadarItems(allowed, runId, new Date().toISOString().slice(0, 10));
+    const pipelineOutputHash = sha256(JSON.stringify(allowed));
+    const fallbackProvenance = {
+      pipeline_output_sha256: pipelineOutputHash,
+      render_input_sha256: pipelineOutputHash,
+      rendered_text_sha256: sha256(plainText),
+    };
+    const rejected = items.filter((i) => !allowed.some((a) => a.title === i.title));
+    const aiReport = {
+      dropped_examples: rejected
+        .slice(0, 3)
+        .map((i) => ({ title: i.title, source: i.source, reason: "denylist" })),
+      allow_examples: allowed.map((i) => ({ title: i.title, source: i.source, score: 1 })),
+    };
+    writeRadarEvidence(
+      plainText,
+      { original_item_count: 6, deduped_count: 1, dropped_count: 5, non_ai_filtered_count: 5 },
+      runId,
+      aiReport,
+      fallbackProvenance,
+    );
+    const fbTextPath = resolve(process.cwd(), "out", "radar", `final_${runId}.txt`);
+    writeRenderManifest(
+      runId,
+      "(fallback apf_minimal_filter)",
+      pipelineOutputHash,
+      fbTextPath,
+      sha256(plainText),
+    );
+    if (sendTg) {
+      await sendTgPlainText({ text: plainText, caller: "schedule_test_radar", isProbe: false });
+    }
+    console.log(plainText);
+    return;
+  }
+
   plainText = renderPlaceholderRadarText(runId, demoOpts);
   const fallbackProvenance = {
     pipeline_output_sha256: sha256(plainText),

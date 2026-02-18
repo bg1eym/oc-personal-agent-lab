@@ -184,6 +184,59 @@ Any mismatch → FAIL with the mismatched field identified.
 
 ---
 
+---
+
+## APF v2 Overview (Multi-Agent)
+
+### Roles and Artifacts
+
+| Role         | Outputs                                                  | Must NOT do      |
+| ------------ | -------------------------------------------------------- | ---------------- |
+| orchestrator | Coordinates pipeline, writes evidence_manifest           | —                |
+| fetcher      | sources_raw.json                                         | —                |
+| filter_rank  | filtered_items.json                                      | —                |
+| renderer     | rendered_text.txt, render_meta.json                      | Call send/tg API |
+| sender       | sent_text.txt, send_response_raw.json, readback_text.txt | Filter, render   |
+| verifier     | acceptance_report.json                                   | —                |
+
+### Artifacts Directory
+
+```
+out/artifacts/<run_id>/
+├── fetcher/sources_raw.json
+├── filter_rank/filtered_items.json
+├── renderer/rendered_text.txt
+├── renderer/render_meta.json
+├── sender/sent_text.txt
+├── sender/send_response_raw.json
+├── sender/readback_text.txt
+├── verifier/acceptance_report.json
+└── evidence_manifest.json   # Full provenance chain + paths
+```
+
+### Provenance Chain
+
+- `fetch_sha` → `filter_sha` → `render_sha` → `send_sha` → `readback_sha`
+- `render_meta.json` must contain `input_filter_sha`
+- `evidence_manifest.json` must contain full chain + paths
+
+### Matrix v2 Scenarios
+
+| Scenario             | Env                               | Expected                                |
+| -------------------- | --------------------------------- | --------------------------------------- |
+| A: no token          | `env -u TELEGRAM_*`               | TG_E2E exit 42 + audit; LOCAL_ONLY pass |
+| B: forbidden env     | `RADAR_MOCK=1`                    | exit 42                                 |
+| C: forbidden env     | `RADAR_SKIP_CORE=1`               | exit 42                                 |
+| D: failure injection | `APF_TEST_RENDER_EMPTY=1`         | FAIL (empty render)                     |
+| E: failure injection | `APF_TEST_SKIP_READBACK=1`        | FAIL (no readback)                      |
+| F: failure injection | `APF_TEST_FORCE_MINIMAL_FILTER=1` | FAIL (filter ≤1 with sources>5)         |
+
+### Test-Only Env Vars
+
+`APF_TEST_RENDER_EMPTY`, `APF_TEST_SKIP_READBACK`, `APF_TEST_FORCE_MINIMAL_FILTER` are declared in `HARD_RULES.json` `test_only_env_vars`. They MUST be BLOCKED (exit 42) when running TG_E2E. LOCAL_ONLY scripts may use them for failure injection tests.
+
+---
+
 ## Enforcement Points
 
 Guard module (`environment/guard.ts`) is called by:

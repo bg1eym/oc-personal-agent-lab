@@ -57,5 +57,48 @@
   "ledger_paths": {
     "iteration_ledger": "environment/ITERATION_LEDGER.json",
     "failure_memory": "environment/FAILURE_MEMORY.json"
-  }
+  },
+  "AGENTS": {
+    "orchestrator": true,
+    "fetcher": true,
+    "filter_rank": true,
+    "renderer": true,
+    "sender": true,
+    "verifier": true
+  },
+  "ROLE_CONTRACTS": {
+    "renderer": {
+      "must_output": ["rendered_text.txt", "render_meta.json"],
+      "must_not_output": [],
+      "must_not_call": ["send", "tg", "sendMessage"]
+    },
+    "sender": {
+      "must_output": ["sent_text.txt", "send_response_raw.json"],
+      "must_not_output": [],
+      "must_not_call": ["filter", "render"]
+    },
+    "verifier": {
+      "must_output": ["acceptance_report.json"],
+      "must_not_output": [],
+      "must_not_call": []
+    }
+  },
+  "anti_bypass": {
+    "require_cross_agent_provenance": true,
+    "no_mock_dry_run": true,
+    "no_placeholder_output": true
+  },
+  "required_pipeline_steps": [
+    "P1_FETCH",
+    "P2_FILTER",
+    "P3_RENDER",
+    "P4_SEND",
+    "P5_READBACK",
+    "P6_VERIFY"
+  ],
+  "test_only_env_vars": [
+    "APF_TEST_RENDER_EMPTY",
+    "APF_TEST_SKIP_READBACK",
+    "APF_TEST_FORCE_MINIMAL_FILTER"
+  ]
 }

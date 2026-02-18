@@ -6,7 +6,7 @@
 
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { guardOrExit, loadHardRules } from "../../environment/guard.js";
+import { guardOrExit } from "../../environment/guard.js";
 import { assertWorkspace, printFingerprint, findRepoRoot, loadPkg } from "./fingerprint.js";
 
 // Hard-rules guard: enforce env constraints when real TG send is requested
@@ -123,6 +123,19 @@ export async function main(): Promise<void> {
     await runTgVerifyIfEnabled();
     return;
   }
-  console.error("Usage: radar run schedule test | radar schedule test | radar tg probe");
+  if (args[0] === "apf-run") {
+    const { runOrchestrator } = await import("./orchestrator.js");
+    const sendTg = process.env.RADAR_SEND_TG === "1";
+    const result = await runOrchestrator(sendTg);
+    console.log(`apf_run_id=${result.runId}`);
+    console.log(`artifacts_dir=${result.artifactsDir}`);
+    console.log(`render_sha=${result.provenance.render_sha ?? "?"}`);
+    console.log(`send_sha=${result.provenance.send_sha ?? "?"}`);
+    console.log(`readback_sha=${result.provenance.readback_sha ?? "?"}`);
+    return;
+  }
+  console.error(
+    "Usage: radar run schedule test | radar schedule test | radar tg probe | radar apf-run",
+  );
   process.exit(1);
 }

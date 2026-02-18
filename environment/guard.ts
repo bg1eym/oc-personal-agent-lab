@@ -170,7 +170,15 @@ export function guardOrExit(opts: GuardOpts = {}): GuardStatus {
   console.log(`HARD_RULES version=${rules.version} mode=${mode} immutable=${rules.immutable}`);
 
   if (forbidMock) {
-    const forbidden = detectForbiddenEnv(rules);
+    let forbidden = detectForbiddenEnv(rules);
+    if (needToken) {
+      const testOnly = (rules as { test_only_env_vars?: string[] }).test_only_env_vars ?? [];
+      for (const key of testOnly) {
+        if (process.env[key]?.trim()) {
+          forbidden = [...forbidden, key];
+        }
+      }
+    }
     if (forbidden.length > 0) {
       const msg = `BLOCKED: FORBIDDEN_ENV — ${forbidden.join(", ")}`;
       console.error(msg);
