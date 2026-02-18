@@ -4,7 +4,7 @@ import baseConfig from "./vitest.config.ts";
 const base = baseConfig as unknown as Record<string, unknown>;
 const baseTest = (baseConfig as { test?: { include?: string[]; exclude?: string[] } }).test ?? {};
 const include = (
-  baseTest.include ?? ["src/**/*.test.ts", "extensions/**/*.test.ts", "test/format-error.test.ts"]
+  baseTest.include ?? ["src/**/*.test.ts", "extensions/**/*.test.ts", "runtime/**/*.test.ts", "test/format-error.test.ts"]
 ).filter((pattern) => !pattern.includes("extensions/"));
 const exclude = baseTest.exclude ?? [];
 
