@@ -103,3 +103,6 @@ runtime/skills/skills_enabled.json
 # runtime state (do not commit)
 environment/FAILURE_MEMORY.json
 environment/ITERATION_LEDGER.json
+
+# local caches (do not commit)
+.serena/
