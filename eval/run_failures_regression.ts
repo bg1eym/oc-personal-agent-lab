@@ -7,8 +7,8 @@
 
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { FailureRecord, FailuresBaseline } from "./types.js";
 import { parseConversation } from "./parse_conversation.js";
+import type { FailureRecord, FailuresBaseline } from "./types.js";
 
 const GOLDEN_DIR = resolve(process.cwd(), "golden");
 const FAILURES_PATH = join(GOLDEN_DIR, "failures.jsonl");

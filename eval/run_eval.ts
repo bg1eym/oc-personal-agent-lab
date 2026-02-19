@@ -8,8 +8,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { EvalSample, EvalResult, EvalReport, FailureRecord, ParsedIR } from "./types.js";
 import { parseConversation } from "./parse_conversation.js";
+import type { EvalSample, EvalResult, EvalReport, FailureRecord, ParsedIR } from "./types.js";
 
 const GOLDEN_DIR = resolve(process.cwd(), "golden");
 const FAILURES_PATH = join(GOLDEN_DIR, "failures.jsonl");

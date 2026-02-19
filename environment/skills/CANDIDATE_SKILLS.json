@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0",
+  "description": "Allowed skill candidates for request-driven selection. No free discovery.",
+  "candidates": [
+    {
+      "skill_id": "healthcheck",
+      "source_ref": "openclaw/openclaw",
+      "pinned_revision": "HEAD",
+      "review_level": "L1"
+    }
+  ]
+}

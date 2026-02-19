@@ -7,8 +7,8 @@
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { StructuredRadarMessage } from "./renderer.js";
 import { assertPlainTextSafe, containsAngleBrackets } from "./plaintext_safe.js";
+import type { StructuredRadarMessage } from "./renderer.js";
 import { renderTelegramMessage, escapeTelegramHtmlText } from "./renderer.js";
 // guard.ts is outside rootDir — load at runtime only to avoid TS6059
 type GuardOrExitFn = (opts?: { needToken?: boolean; forbidMock?: boolean }) => unknown;
