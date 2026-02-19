@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0",
+  "description": "唯一允许的 skills 聚合来源 allowlist。Cursor 只能从这里拉取候选，禁止从别处下载/复制安装脚本。",
+  "sources": [
+    {
+      "id": "anthropic-skills",
+      "kind": "github_repo",
+      "locator": "anthropic/skills",
+      "trust_level": "T0_OFFICIAL",
+      "allow_actions": { "discover": true, "install": true },
+      "notes": "Anthropic 官方 skills 仓库"
+    },
+    {
+      "id": "openclaw-internal",
+      "kind": "github_repo",
+      "locator": "openclaw/openclaw",
+      "trust_level": "T0_OFFICIAL",
+      "allow_actions": { "discover": true, "install": true },
+      "notes": "OpenClaw 内部 skills 目录（skills/）"
+    },
+    {
+      "id": "openclaw-docs",
+      "kind": "docs_site",
+      "locator": "https://docs.openclaw.dev/skills",
+      "trust_level": "T1_WELL_KNOWN",
+      "allow_actions": { "discover": true, "install": false },
+      "notes": "官方文档站，仅做发现，不直接 install"
+    },
+    {
+      "id": "openclaw-npm",
+      "kind": "registry",
+      "locator": "npm:@openclaw/*",
+      "trust_level": "T1_WELL_KNOWN",
+      "allow_actions": { "discover": true, "install": true },
+      "notes": "npm scope @openclaw 或自建 scope"
+    }
+  ]
+}

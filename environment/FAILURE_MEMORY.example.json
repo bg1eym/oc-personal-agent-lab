@@ -1,0 +1,234 @@
+[
+  {
+    "id": "F001",
+    "date": "2026-02-18",
+    "symptom": "Multiple execution bodies / wrong repo output observed",
+    "root_cause_hypothesis": "Script invoked from wrong directory or wrong package; output came from different codebase",
+    "detection_gate": "evidence_fingerprint",
+    "prevention_rule": "Evidence must include fingerprint.repo_path and fingerprint.entry; acceptance must verify they match expected repo"
+  },
+  {
+    "id": "F002",
+    "date": "2026-02-18",
+    "symptom": "Toolchain not discoverable (tsx not found in real runtime)",
+    "root_cause_hypothesis": "PATH or toolchain differs between dev and production; tsx/node not in runtime PATH",
+    "detection_gate": "evidence_fingerprint",
+    "prevention_rule": "Evidence must record fingerprint.node; acceptance must verify toolchain is discoverable"
+  },
+  {
+    "id": "F003",
+    "date": "2026-02-18",
+    "symptom": "HTML/formatting artifacts leaked into final delivered message (<b>, <a>, <br> etc)",
+    "root_cause_hypothesis": "Output validated before rendering; final payload not checked; parse_mode mismatch",
+    "detection_gate": "output_contract",
+    "prevention_rule": "Acceptance must read final_output.text_preview_first_500 from evidence and scan for forbidden tokens: < > &lt; &gt; <b <i <a <br"
+  },
+  {
+    "id": "F004",
+    "date": "2026-02-18",
+    "symptom": "Acceptance passed but real chat output unchanged",
+    "root_cause_hypothesis": "Acceptance checked logs or principles, not the actual emitted payload; evidence did not contain final output",
+    "detection_gate": "evidence_schema",
+    "prevention_rule": "Evidence must contain final_output.text_preview_first_500 exactly equal to emitted text; acceptance must read from evidence, not stdout"
+  },
+  {
+    "id": "F005",
+    "date": "2026-02-18",
+    "symptom": "Radar output has 3+ consecutive blank lines, unreadable",
+    "root_cause_hypothesis": "HTML-to-plain conversion or template produced excessive newlines",
+    "detection_gate": "output_contract",
+    "prevention_rule": "byte_scan_metrics.max_consecutive_blank_lines must be <= 1; acceptance checks evidence"
+  },
+  {
+    "id": "F006",
+    "date": "2026-02-18",
+    "symptom": "Radar item has empty or missing title",
+    "root_cause_hypothesis": "Scraper returned null title; not dropped before render",
+    "detection_gate": "output_contract",
+    "prevention_rule": "Items with empty title must be dropped and counted in dropped_count; no (无标题) in output"
+  },
+  {
+    "id": "F007",
+    "date": "2026-02-18",
+    "symptom": "Radar output shows (无标题) placeholder",
+    "root_cause_hypothesis": "Fallback placeholder used instead of dropping item",
+    "detection_gate": "output_contract",
+    "prevention_rule": "Never emit (无标题); drop item and increment dropped_count",
+    "evidence_ref": "2026-02-18T10-00-00_abc123 message_id=123",
+    "symptom_excerpt": "📋 Radar 2026-02-18 (无标题) Source: X Summary: 测试 https://example.com/1",
+    "detection_rule": "contains \"(无标题)\"",
+    "reproduction": "Use evidence file: out/evidence/telegram/raw/2026-02-18T10-00-00_abc123.json"
+  },
+  {
+    "id": "F008",
+    "date": "2026-02-18",
+    "symptom": "Angle brackets or HTML entities in final radar text",
+    "root_cause_hypothesis": "Sanitization skipped or entity not decoded",
+    "detection_gate": "output_contract",
+    "prevention_rule": "forbidden_token_counts must be empty; no < > &lt; &gt; &amp; in final_output"
+  },
+  {
+    "id": "F009",
+    "date": "2026-02-18",
+    "symptom": "Non-AI news (Gaza, real estate, sports) mixed into radar",
+    "root_cause_hypothesis": "AI relevance filter not applied or too permissive",
+    "detection_gate": "ai_relevance",
+    "prevention_rule": "All items must be ALLOW; scan output for Gaza/Palestine/hostage/real estate; gate fails if found"
+  },
+  {
+    "id": "F010",
+    "date": "2026-02-18",
+    "symptom": "08:30 run produced no evidence file",
+    "root_cause_hypothesis": "radar-0830.sh failed or evidence path wrong",
+    "detection_gate": "evidence",
+    "prevention_rule": "radar-0830.sh must write out/evidence/radar/<run_id>.json; acceptance runs script and checks evidence exists"
+  },
+  {
+    "id": "F1771410071",
+    "symptom": "evidence_captured",
+    "evidence_json_path": "/Users/qiangguo/openclaw/out/evidence/radar/mlrvtimj-csjj9r.json",
+    "evidence_txt_path": "/Users/qiangguo/openclaw/out/evidence/radar/mlrvtimj-csjj9r.json",
+    "excerpt_first_200": "📋 Radar 2026-02-18 run_id: mlrvtimj-csjj9r 总条数: 1 去重: 1  🟦 事实  Mainstream Media（1条）  OpenAI 发布新模型 Source: Example Summary: 示例 AI 模型更新摘要。 https://example.com/ai-update",
+    "detection_hint": "none",
+    "message_id": ""
+  },
+  {
+    "id": "F1771410098",
+    "symptom": "evidence_captured",
+    "evidence_json_path": "/Users/qiangguo/openclaw/out/evidence/radar/mlrvu3gl-livn1r.json",
+    "evidence_txt_path": "/Users/qiangguo/openclaw/out/evidence/radar/mlrvu3gl-livn1r.json",
+    "excerpt_first_200": "📋 Radar 2026-02-18 run_id: mlrvu3gl-livn1r 总条数: 1 去重: 1  🟦 事实  Mainstream Media（1条）  OpenAI 发布新模型 Source: Example Summary: 示例 AI 模型更新摘要。 https://example.com/ai-update",
+    "detection_hint": "none",
+    "message_id": ""
+  },
+  {
+    "id": "F1771410423",
+    "date": "2026-02-18",
+    "symptom": "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID required (no skip)",
+    "root_cause_guess": "Env vars not set; acceptance cannot run real send",
+    "how_detected": "P0",
+    "evidence_paths": [],
+    "prevention_rule": "Acceptance gate P0 must pass"
+  },
+  {
+    "id": "F1771410462",
+    "date": "2026-02-18",
+    "symptom": "line 2 must contain run_id:",
+    "root_cause_guess": "Formatter missing run_id line",
+    "how_detected": "P1",
+    "evidence_paths": [
+      "/Users/qiangguo/openclaw/out/evidence/prod/result_mlrw1wc1-5bdwvu.txt",
+      "out/evidence/prod/mlrw1wc1-5bdwvu.json"
+    ],
+    "prevention_rule": "Acceptance gate P1 must pass"
+  },
+  {
+    "id": "F1771410470",
+    "date": "2026-02-18",
+    "symptom": "line 2 must contain run_id:",
+    "root_cause_guess": "Formatter missing run_id line",
+    "how_detected": "P1",
+    "evidence_paths": [
+      "/Users/qiangguo/openclaw/out/evidence/prod/result_mlrw22nt-j70nuq.txt",
+      "out/evidence/prod/mlrw22nt-j70nuq.json"
+    ],
+    "prevention_rule": "Acceptance gate P1 must pass"
+  },
+  {
+    "id": "F1771410493",
+    "date": "2026-02-18",
+    "symptom": "non-AI keywords found: Gaza\n人质",
+    "root_cause_guess": "AI relevance filter not applied or too permissive",
+    "how_detected": "P3",
+    "evidence_paths": [
+      "/Users/qiangguo/openclaw/out/evidence/prod/result_mlrw2k9y-ojtnm2.txt",
+      "out/evidence/prod/mlrw2k9y-ojtnm2.json"
+    ],
+    "prevention_rule": "Acceptance gate P3 must pass"
+  },
+  {
+    "id": "F_DRY_RUN_FAKE_PASS",
+    "date": "2026-02-18",
+    "symptom": "Dry-run flow produced fake PASS evidence; acceptance passed without real Telegram send",
+    "root_cause_guess": "RADAR_TG_DRY_RUN allowed payload to be written as prod evidence; message_id=-1 accepted",
+    "how_detected": "P0_PROVENANCE",
+    "evidence_paths": [
+      "out/fixtures/bad_current_output.txt",
+      "scripts/validate_output_contract.sh"
+    ],
+    "prevention_rule": "Prod evidence must have evidence_provenance=telegram_api and message_id>0; no dry-run path to prod evidence"
+  },
+  {
+    "id": "F1771411331",
+    "date": "2026-02-18",
+    "symptom": "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID required",
+    "root_cause_guess": "Env vars not set; prod acceptance requires real send",
+    "how_detected": "P0",
+    "evidence_paths": [],
+    "prevention_rule": "Acceptance gate P0 must pass"
+  },
+  {
+    "id": "F1771412169",
+    "date": "2026-02-18",
+    "symptom": "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID required",
+    "root_cause_guess": "Env vars not set; prod acceptance requires real send",
+    "how_detected": "P0",
+    "evidence_paths": [],
+    "prevention_rule": "Acceptance gate P0 must pass"
+  },
+  {
+    "id": "F1771413083",
+    "date": "2026-02-18",
+    "symptom": "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID required",
+    "how_detected": "0.1",
+    "evidence_paths": []
+  },
+  {
+    "id": "F1771422861",
+    "date": "2026-02-18",
+    "symptom": "radar evidence not found at out/evidence/radar/(… 已截断 / truncated for TG).json",
+    "detection_gate": "radar_pipeline_bound/GATE-P1",
+    "evidence": {
+      "run_id": "(… 已截断 / truncated for TG)",
+      "base_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3fn7c-u6m0c2",
+      "message_id": 793
+    },
+    "prevention_rule": "Pipeline-bound acceptance: provenance sha256 chain must match from pipeline → render → send → readback"
+  },
+  {
+    "id": "F1771423175",
+    "date": "2026-02-18",
+    "symptom": "count mismatch — evidence: original=10 dedup=10 readback: total=58 dedup=37",
+    "detection_gate": "radar_pipeline_bound/GATE-P3",
+    "evidence": {
+      "run_id": "radar_1771423128469",
+      "base_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3mbdn-0aisv3",
+      "message_id": 794
+    },
+    "prevention_rule": "Pipeline-bound acceptance: provenance sha256 chain must match from pipeline → render → send → readback"
+  },
+  {
+    "id": "F1771423271",
+    "date": "2026-02-18",
+    "symptom": "LAYOUT_INPUT_SOURCE=TG_READBACK layout_contract=FAIL rule_id=HEADER_MIN_LINES",
+    "detection_gate": "radar_pipeline_bound/GATE-P4",
+    "evidence": {
+      "run_id": "radar_1771423223468",
+      "base_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3odh9-smsvag",
+      "message_id": 796
+    },
+    "prevention_rule": "Pipeline-bound acceptance: provenance sha256 chain must match from pipeline → render → send → readback"
+  },
+  {
+    "id": "F1771423343",
+    "date": "2026-02-18",
+    "symptom": "LAYOUT_INPUT_SOURCE=TG_READBACK layout_contract=FAIL rule_id=ITEM_BAD_TITLE",
+    "detection_gate": "radar_pipeline_bound/GATE-P4",
+    "evidence": {
+      "run_id": "radar_1771423303128",
+      "base_dir": "/Users/qiangguo/openclaw/out/evidence/prod_layout/mls3pxcz-a4d1j8",
+      "message_id": 798
+    },
+    "prevention_rule": "Pipeline-bound acceptance: provenance sha256 chain must match from pipeline → render → send → readback"
+  }
+]

@@ -95,3 +95,11 @@ apps/ios/LocalSigning.xcconfig
 
 # Runtime evidence / acceptance output
 out/
+
+# Task run artifacts (audit framework)
+runs/
+runtime/skills/skills_enabled.json
+
+# runtime state (do not commit)
+environment/FAILURE_MEMORY.json
+environment/ITERATION_LEDGER.json
